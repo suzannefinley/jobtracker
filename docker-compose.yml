@@ -1,0 +1,40 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: jobtrack-postgres
+    environment:
+      POSTGRES_USER: jobtrack
+      POSTGRES_PASSWORD: jobtrack_password
+      POSTGRES_DB: jobtrack_db
+    ports:
+      - '5432:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U jobtrack']
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: jobtrack-app
+    ports:
+      - '3000:3000'
+    environment:
+      DATABASE_URL: postgresql://jobtrack:jobtrack_password@postgres:5432/jobtrack_db
+      NODE_ENV: production
+      # Add your Clerk keys here or use .env file
+      # NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: your_key
+      # CLERK_SECRET_KEY: your_key
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
